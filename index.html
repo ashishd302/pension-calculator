@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pension Growth Calculator</title>
+<style>
+  :root {
+    --navy: #0a2540;
+    --primary: #1d4ed8;
+    --primary-dark: #1e40af;
+    --bg: #eff6ff;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #dbeafe;
+    --error: #b91c1c;
+    --success-bg: #ecfdf5;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--primary-dark) 100%);
+    color: #fff;
+    padding: 32px 24px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(10, 37, 64, 0.15);
+  }
+
+  header h1 {
+    margin: 0 0 6px 0;
+    font-size: 1.75rem;
+    letter-spacing: 0.3px;
+  }
+
+  header p {
+    margin: 0;
+    opacity: 0.85;
+    font-size: 0.95rem;
+  }
+
+  main {
+    max-width: 640px;
+    margin: 32px auto;
+    padding: 0 16px;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(10, 37, 64, 0.08);
+    padding: 28px;
+  }
+
+  .field {
+    margin-bottom: 20px;
+  }
+
+  .field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--navy);
+    font-size: 0.95rem;
+  }
+
+  .field .hint {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  input[type="text"],
+  input[type="number"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+    background: #f8fafc;
+    color: var(--text);
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  input[type="text"]:focus,
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--primary);
+    height: 6px;
+  }
+
+  .slider-value {
+    min-width: 70px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--primary-dark);
+    font-weight: 600;
+  }
+
+  button {
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+    margin-top: 8px;
+  }
+
+  button:hover { background: var(--primary-dark); }
+  button:active { transform: translateY(1px); }
+
+  .error {
+    background: #fef2f2;
+    color: var(--error);
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-top: 16px;
+    font-size: 0.9rem;
+    border: 1px solid #fecaca;
+  }
+
+  .result {
+    margin-top: 24px;
+    padding: 20px;
+    background: var(--success-bg);
+    border-left: 4px solid var(--primary);
+    border-radius: 8px;
+  }
+
+  .result h2 {
+    margin: 0 0 12px 0;
+    font-size: 1.05rem;
+    color: var(--navy);
+  }
+
+  .result .final {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--primary-dark);
+    margin: 4px 0 16px 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .breakdown {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 16px;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .breakdown .value {
+    color: var(--text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    padding: 16px;
+  }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Pension Growth Calculator</h1>
+    <p>Project the future value of your pension pot with annual compounding.</p>
+  </header>
+
+  <main>
+    <div class="card">
+      <form id="pension-form" novalidate>
+        <div class="field">
+          <label for="current-pot">Current pension pot (£)</label>
+          <input type="text" id="current-pot" inputmode="decimal" placeholder="e.g. 25000" />
+        </div>
+
+        <div class="field">
+          <label for="time-period">Years left for retirement</label>
+          <div class="slider-row">
+            <input type="range" id="time-period" min="0" max="50" value="20" />
+            <span class="slider-value"><span id="time-period-value">20</span> yrs</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rate">Annual rate of interest (%)</label>
+          <input type="text" id="rate" inputmode="decimal" placeholder="e.g. 5" />
+        </div>
+
+        <div class="field">
+          <label for="annual-contribution">Annual pension contribution (£)</label>
+          <input type="text" id="annual-contribution" inputmode="decimal" placeholder="e.g. 2400" />
+        </div>
+
+        <div class="field">
+          <label for="stop-year">Years until contributions stop</label>
+          <div class="slider-row">
+            <input type="range" id="stop-year" min="0" max="50" value="20" />
+            <span class="slider-value"><span id="stop-year-value">20</span> yrs</span>
+          </div>
+          <div class="hint">Contributions are made at the end of each year, up to and including this year.</div>
+        </div>
+
+        <button type="submit">Calculate</button>
+
+        <div id="error" class="error hidden"></div>
+        <div id="result" class="result hidden">
+          <h2>Projected pension pot</h2>
+          <div class="final" id="final-amount">£0.00</div>
+          <div class="breakdown">
+            <div>Starting pot</div><div class="value" id="bd-start">£0.00</div>
+            <div>Total contributions</div><div class="value" id="bd-contrib">£0.00</div>
+            <div>Total interest earned</div><div class="value" id="bd-interest">£0.00</div>
+            <div>Years projected</div><div class="value" id="bd-years">0</div>
+            <div>Contributions stopped after</div><div class="value" id="bd-stop">0 yrs</div>
+          </div>
+
+          <h2 style="margin-top: 24px;">Retirement income (couple, age 60–90)</h2>
+          <p class="hint" style="margin: 0 0 12px 0;">
+            Indicative figures assuming both partners retire at 60 and the pot must last 30 years.
+          </p>
+          <div class="breakdown">
+            <div>Drawdown income <span class="hint">(3.5% safe withdrawal rate)</span></div>
+            <div class="value" id="bd-drawdown-yr">£0.00 / yr</div>
+            <div class="hint" style="grid-column: 1 / -1; text-align: right; margin-top: -2px;">
+              ≈ <span id="bd-drawdown-mo">£0.00</span> / month
+            </div>
+
+            <div>Inflation-linked joint annuity <span class="hint">(≈3.2% at age 60)</span></div>
+            <div class="value" id="bd-annuity-yr">£0.00 / yr</div>
+            <div class="hint" style="grid-column: 1 / -1; text-align: right; margin-top: -2px;">
+              ≈ <span id="bd-annuity-mo">£0.00</span> / month, rising with inflation
+            </div>
+          </div>
+          <p class="hint" style="margin-top: 12px;">
+            Drawdown rate based on UK industry guidance for a 30-year horizon (Morningstar UK / typical wealth-manager
+            range of 3.5–4%). Annuity rate based on current UK joint-life, RPI-linked annuity quotes at age 60
+            (≈3.0–3.5% of pot). Actual quotes vary by provider, health, and market conditions.
+          </p>
+        </div>
+      </form>
+    </div>
+    <footer>Estimates only. Compounded annually; does not account for inflation, fees, or tax.</footer>
+  </main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const timePeriod = $("time-period");
+  const timePeriodValue = $("time-period-value");
+  const stopYear = $("stop-year");
+  const stopYearValue = $("stop-year-value");
+
+  timePeriod.addEventListener("input", () => {
+    timePeriodValue.textContent = timePeriod.value;
+  });
+  stopYear.addEventListener("input", () => {
+    stopYearValue.textContent = stopYear.value;
+  });
+
+  const ukNumber = new Intl.NumberFormat("en-GB");
+
+  function attachThousandsFormatter(inputEl) {
+    inputEl.addEventListener("input", () => {
+      const raw = inputEl.value;
+      // Keep only digits and a single decimal point
+      let cleaned = raw.replace(/[^\d.]/g, "");
+      const firstDot = cleaned.indexOf(".");
+      if (firstDot !== -1) {
+        cleaned =
+          cleaned.slice(0, firstDot + 1) +
+          cleaned.slice(firstDot + 1).replace(/\./g, "");
+      }
+      if (cleaned === "" || cleaned === ".") {
+        inputEl.value = cleaned;
+        return;
+      }
+      const [intPart, decPart] = cleaned.split(".");
+      const intNum = intPart === "" ? 0 : parseInt(intPart, 10);
+      const formattedInt = ukNumber.format(intNum);
+      inputEl.value =
+        decPart !== undefined ? `${formattedInt}.${decPart}` : formattedInt;
+    });
+  }
+
+  attachThousandsFormatter($("current-pot"));
+  attachThousandsFormatter($("annual-contribution"));
+
+  const gbp = new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  function parseNonNegativeNumber(raw) {
+    if (raw === null || raw === undefined) return NaN;
+    const cleaned = String(raw).replace(/[, £%\s]/g, "");
+    if (cleaned === "") return NaN;
+    const n = Number(cleaned);
+    if (!Number.isFinite(n) || n < 0) return NaN;
+    return n;
+  }
+
+  function showError(msg) {
+    const err = $("error");
+    err.textContent = msg;
+    err.classList.remove("hidden");
+    $("result").classList.add("hidden");
+  }
+
+  function clearError() {
+    $("error").classList.add("hidden");
+  }
+
+  $("pension-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    clearError();
+
+    const pot = parseNonNegativeNumber($("current-pot").value);
+    const rate = parseNonNegativeNumber($("rate").value);
+    const contribution = parseNonNegativeNumber($("annual-contribution").value);
+    const years = parseInt(timePeriod.value, 10);
+    const stop = parseInt(stopYear.value, 10);
+
+    if (Number.isNaN(pot)) return showError("Please enter a valid current pension pot (a non-negative number).");
+    if (Number.isNaN(rate)) return showError("Please enter a valid interest rate (a non-negative percentage).");
+    if (Number.isNaN(contribution)) return showError("Please enter a valid annual contribution (a non-negative number).");
+
+    const r = rate / 100;
+    let balance = pot;
+    let totalContrib = 0;
+
+    for (let year = 1; year <= years; year++) {
+      balance = balance * (1 + r);
+      if (year <= stop) {
+        balance += contribution;
+        totalContrib += contribution;
+      }
+    }
+
+    const interest = balance - pot - totalContrib;
+
+    $("final-amount").textContent = gbp.format(balance);
+    $("bd-start").textContent = gbp.format(pot);
+    $("bd-contrib").textContent = gbp.format(totalContrib);
+    $("bd-interest").textContent = gbp.format(interest);
+    $("bd-years").textContent = years + (years === 1 ? " yr" : " yrs");
+    $("bd-stop").textContent = Math.min(stop, years) + " yrs";
+
+    // Retirement income indicators (couple, age 60–90)
+    const SAFE_WITHDRAWAL_RATE = 0.035;   // UK industry guidance for 30-yr horizon
+    const JOINT_INFLATION_ANNUITY_RATE = 0.032; // joint-life, RPI-linked at age 60
+    const drawdownAnnual = balance * SAFE_WITHDRAWAL_RATE;
+    const annuityAnnual = balance * JOINT_INFLATION_ANNUITY_RATE;
+
+    $("bd-drawdown-yr").textContent = gbp.format(drawdownAnnual) + " / yr";
+    $("bd-drawdown-mo").textContent = gbp.format(drawdownAnnual / 12);
+    $("bd-annuity-yr").textContent = gbp.format(annuityAnnual) + " / yr";
+    $("bd-annuity-mo").textContent = gbp.format(annuityAnnual / 12);
+
+    $("result").classList.remove("hidden");
+  });
+</script>
+</body>
+</html>
